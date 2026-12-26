@@ -1,6 +1,6 @@
 /* Escaneo continuo: lee el video, suma cada código y se lo manda a la app en el momento. "Listo" manda la lista
- * completa (la que vale, con lo corregido con −) y cierra la pestaña. Si la app no confirma, queda el plan B:
- * volver a ella con los códigos en la URL.
+ * completa (la que vale, con lo corregido con −) y cierra la pestaña. Si la app no confirma, lo dice y la lista
+ * queda a la vista. No guarda nada ni sabe de productos: solo códigos.
  */
 const ESPERA_CUADRO_MS = 60;               // entre lecturas: deja respirar al teléfono
 const ESPERA_FIN_MS = 2000;                // cuánto se espera a que la app confirme la lista
@@ -8,9 +8,7 @@ const FORMATOS = ['ean_13', 'ean_8', 'upc_a'];
 
 const es = {
   codigos: [],                             // en orden, repetidos si hay varios iguales
-  enviados: 0,                             // códigos mandados al leerlos
-  confirmados: 0,                          // de esos, los que la app confirmó
-  conectada: false,                        // la app respondió al "listo"
+  leidos: 0,                               // cuántos se han leído, también los quitados (el n de cada "codigo")
   detector: null,                          // BarcodeDetector, o null: el lector propio (codigo-barras.js)
   audio: null,
 };
@@ -34,7 +32,8 @@ async function encender() {
     return;
   }
   es.detector = await crearDetector();
-  $('estado').textContent = `Pasa los productos frente a la cámara · lector ${es.detector ? 'del navegador' : 'propio'}`;
+  $('estado').textContent = 'Pasa los productos por la línea roja, uno a uno. Si llevan dos iguales, aleja el '
+    + 'primero un segundo antes de mostrar el otro.';
   leerSiempre();
 }
 async function crearDetector() {
@@ -69,7 +68,8 @@ async function leerCuadro() {
 /* ----- Lista ----- */
 function sumar(codigo) {
   es.codigos.push(codigo);
-  if (enviar({ tipo: 'codigo', n: es.enviados + 1, codigo: codigo, hora: Date.now() })) es.enviados++;
+  es.leidos++;
+  enviar({ tipo: 'codigo', n: es.leidos, codigo: codigo });
   senal();
   pintar();
 }
@@ -88,9 +88,6 @@ function pintar() {
     return li;
   }));
   $('listo').textContent = `Listo (${es.codigos.length})`;
-  $('vinculo').textContent = es.conectada
-    ? `Vínculo con la app: sí · confirmados ${es.confirmados} de ${es.enviados}`
-    : `Vínculo con la app: sin respuesta${window.opener ? '' : ' (la pestaña no tiene opener)'}`;
 }
 /** Pitido, vibración y borde verde. El iPhone no vibra, y el pitido puede pedir un toque antes en la pantalla. */
 function senal() {
@@ -107,19 +104,15 @@ function senal() {
 
 /* ----- Terminar ----- */
 function terminar() {
-  enviar({ tipo: 'fin', codigos: es.codigos });
-  setTimeout(() => { $('respaldo').hidden = false; }, ESPERA_FIN_MS);   // si confirma, la pestaña ya se cerró
+  const enviado = enviar({ tipo: 'fin', codigos: es.codigos });
+  setTimeout(avisarSinRespuesta, enviado ? ESPERA_FIN_MS : 0);   // si confirma, la pestaña ya se cerró
 }
-function volverPorUrl() {
-  if (!vinculo.volver) { $('estado').textContent = 'Falta la URL de la app'; return; }
-  location.href = `${vinculo.volver}?codigos=${es.codigos.join('-')}&salida=${Date.now()}`;
+function avisarSinRespuesta() {
+  $('aviso').textContent = 'LibretaApp no recibió los códigos. Vuelve a su pestaña y abre el escáner otra vez, '
+    + 'o agrega los productos a mano con esta lista.';
+  $('aviso').hidden = false;
 }
-vinculo.alRecibir = (de, n) => {
-  if (de === 'listo') es.conectada = true;
-  if (de === 'codigo') es.confirmados = Math.max(es.confirmados, n);
-  pintar();
-  if (de === 'fin') window.close();
-};
+vinculo.alRecibir = de => { if (de === 'fin') window.close(); };
 
 document.addEventListener('pointerdown', () => {
   es.audio = es.audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -127,7 +120,6 @@ document.addEventListener('pointerdown', () => {
 });
 $('empezar').addEventListener('click', encender);
 $('listo').addEventListener('click', terminar);
-$('volver').addEventListener('click', volverPorUrl);
 enviar({ tipo: 'listo' });
 pintar();
 encender();

@@ -6,13 +6,11 @@ body { margin: 0 auto; max-width: 560px; padding-bottom: 90px; font-family: sans
 #video { width: 100%; height: 100%; object-fit: cover; }
 #linea { position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: #e74c3c; }
 p { margin: 10px 14px; }
-#vinculo { color: #aaa; font-size: 13px; }
+#aviso { color: #ffb4a8; }
 ul { list-style: none; margin: 0; padding: 0 14px; font-size: 19px; }
 li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding: 6px 0; }
 button { font-size: 18px; padding: 12px 18px; border: 0; border-radius: 8px; background: #2ecc71; color: #111; }
 li button { background: #444; color: #eee; padding: 6px 14px; }
 #empezar { display: block; margin: 14px auto; }
-#respaldo { padding: 0 14px; }
-#respaldo p { margin: 10px 0; }
 footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px; background: #111; text-align: center; }
 footer button { width: 100%; max-width: 530px; }
