@@ -4,6 +4,7 @@
  */
 const ESPERA_CUADRO_MS = 60;               // entre lecturas: deja respirar al teléfono
 const ESPERA_FIN_MS = 2000;                // cuánto se espera a que la app confirme la lista
+const SENAL_MS = 700;                      // cuánto se ve el verde de cada lectura
 const FORMATOS = ['ean_13', 'ean_8', 'upc_a'];
 
 const es = {
@@ -11,6 +12,7 @@ const es = {
   leidos: 0,                               // cuántos se han leído, también los quitados (el n de cada "codigo")
   detector: null,                          // BarcodeDetector, o null: el lector propio (codigo-barras.js)
   audio: null,
+  apagar: null,                            // el temporizador que apaga el verde
 };
 const $ = id => document.getElementById(id);
 const lienzo = document.createElement('canvas');
@@ -32,8 +34,7 @@ async function encender() {
     return;
   }
   es.detector = await crearDetector();
-  $('estado').textContent = 'Pasa los productos por la línea roja, uno a uno. Si llevan dos iguales, aleja el '
-    + 'primero un segundo antes de mostrar el otro.';
+  $('estado').textContent = 'Pasa los códigos por el recuadro, uno tras otro';
   leerSiempre();
 }
 async function crearDetector() {
@@ -57,7 +58,7 @@ async function leerSiempre() {
 async function leerCuadro() {
   const v = $('video'), escala = Math.min(v.videoWidth / v.clientWidth, v.videoHeight / v.clientHeight);
   const w = Math.round(v.clientWidth * escala), alto = Math.round(v.clientHeight * escala);
-  const h = es.detector ? alto : Math.round(alto / 3);   // el lector propio: solo la franja de la línea roja
+  const h = es.detector ? alto : Math.round(alto / 3);   // el lector propio: solo la franja del recuadro (#guia)
   lienzo.width = w;
   lienzo.height = h;
   ctx.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, w, h);
@@ -70,7 +71,7 @@ function sumar(codigo) {
   es.codigos.push(codigo);
   es.leidos++;
   enviar({ tipo: 'codigo', n: es.leidos, codigo: codigo });
-  senal();
+  senal(codigo);
   pintar();
 }
 function quitar(codigo) {
@@ -79,20 +80,36 @@ function quitar(codigo) {
 }
 function pintar() {
   const cuantos = new Map();
-  es.codigos.forEach(c => cuantos.set(c, (cuantos.get(c) || 0) + 1));
-  $('lista').replaceChildren(...[...cuantos].reverse().map(([codigo, n]) => {
-    const li = document.createElement('li'), menos = document.createElement('button');
-    menos.textContent = '−';
-    menos.addEventListener('click', () => quitar(codigo));
-    li.append(`${codigo} × ${n}`, menos);
-    return li;
-  }));
+  es.codigos.forEach(c => {
+    const n = (cuantos.get(c) || 0) + 1;
+    cuantos.delete(c);                     // el leído recién pasa al final: se ve primero en la lista
+    cuantos.set(c, n);
+  });
+  $('lista').replaceChildren(...[...cuantos].reverse().map(filaDe));
   $('listo').textContent = `Listo (${es.codigos.length})`;
 }
-/** Pitido, vibración y borde verde. El iPhone no vibra, y el pitido puede pedir un toque antes en la pantalla. */
-function senal() {
+function filaDe([codigo, n]) {
+  const parte = (etiqueta, clase, texto) =>
+    Object.assign(document.createElement(etiqueta), { className: clase, textContent: texto });
+  const li = document.createElement('li'), menos = parte('button', 'menos', '−');
+  menos.setAttribute('aria-label', `Quitar uno de ${codigo}`);
+  menos.addEventListener('click', () => quitar(codigo));
+  li.append(parte('span', 'codigo', codigo), parte('b', 'cantidad', ` × ${n}`), menos);
+  return li;
+}
+/**
+ * Pitido, vibración, recuadro verde y el código leído sobre la cámara. El iPhone no vibra, y el pitido puede pedir un
+ * toque antes en la pantalla.
+ */
+function senal(codigo) {
+  $('ultimo').textContent = '✓ ' + codigo;
+  $('ultimo').hidden = false;
   $('marco').classList.add('leido');
-  setTimeout(() => $('marco').classList.remove('leido'), 250);
+  clearTimeout(es.apagar);
+  es.apagar = setTimeout(() => {
+    $('marco').classList.remove('leido');
+    $('ultimo').hidden = true;
+  }, SENAL_MS);
   if (navigator.vibrate) navigator.vibrate(60);
   if (!es.audio || es.audio.state !== 'running') return;
   const tono = es.audio.createOscillator();
