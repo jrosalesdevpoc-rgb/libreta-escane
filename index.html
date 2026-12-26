@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <!-- Nada sale a internet: solo se cargan los archivos de esta página (connect-src none) -->
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Escanear</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <div id="marco"><video id="video" playsinline muted autoplay></video><div id="linea"></div></div>
+  <button id="empezar" hidden>📷 Encender la cámara</button>
+  <p id="estado">Abriendo la cámara…</p>
+  <p id="vinculo"></p>
+  <ul id="lista"></ul>
+  <footer><button id="listo">Listo</button></footer>
+  <div id="respaldo" hidden>
+    <p>La app no confirmó los códigos por el vínculo entre pestañas.</p>
+    <button id="volver">Volver con los códigos en la URL</button>
+  </div>
+  <script src="codigo-barras.js"></script>
+  <script src="conteo.js"></script>
+  <script src="vinculo.js"></script>
+  <script src="escaner.js"></script>
+</body>
+</html>
