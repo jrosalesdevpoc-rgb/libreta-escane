@@ -1,5 +1,5 @@
 /* Escaneo continuo: lee el video, suma cada código y se lo manda a la app en el momento. "Listo" manda la lista
- * completa (la que vale, con lo corregido con −) y cierra la pestaña. Si la app no confirma, lo dice y la lista
+ * completa (la que vale, con lo corregido con − y +) y cierra la pestaña. Si la app no confirma, lo dice y la lista
  * queda a la vista. No guarda nada ni sabe de productos: solo códigos.
  */
 const ESPERA_CUADRO_MS = 60;               // entre lecturas: deja respirar al teléfono
@@ -9,7 +9,7 @@ const FORMATOS = ['ean_13', 'ean_8', 'upc_a'];
 
 const es = {
   codigos: [],                             // en orden, repetidos si hay varios iguales
-  leidos: 0,                               // cuántos se han leído, también los quitados (el n de cada "codigo")
+  leidos: 0,                               // cuántos se han sumado, también los quitados (el n de cada "codigo")
   detector: null,                          // BarcodeDetector, o null: el lector propio (codigo-barras.js)
   audio: null,
   apagar: null,                            // el temporizador que apaga el verde
@@ -69,13 +69,23 @@ async function leerCuadro() {
 /* ----- Lista ----- */
 function sumar(codigo) {
   es.codigos.push(codigo);
-  es.leidos++;
-  enviar({ tipo: 'codigo', n: es.leidos, codigo: codigo });
+  avisarSumado(codigo);
   senal(codigo);
   pintar();
 }
+// La app lo recibe igual que una lectura: si cierran sin tocar Listo, también cuenta
+function avisarSumado(codigo) {
+  es.leidos++;
+  enviar({ tipo: 'codigo', n: es.leidos, codigo: codigo });
+}
+// + y − no cambian la última posición del código: así la fila no se mueve bajo el dedo al tocar varias veces
+function agregarOtro(codigo) {
+  es.codigos.splice(es.codigos.lastIndexOf(codigo), 0, codigo);
+  avisarSumado(codigo);
+  pintar();
+}
 function quitar(codigo) {
-  es.codigos.splice(es.codigos.lastIndexOf(codigo), 1);
+  es.codigos.splice(es.codigos.indexOf(codigo), 1);
   pintar();
 }
 function pintar() {
@@ -91,10 +101,15 @@ function pintar() {
 function filaDe([codigo, n]) {
   const parte = (etiqueta, clase, texto) =>
     Object.assign(document.createElement(etiqueta), { className: clase, textContent: texto });
-  const li = document.createElement('li'), menos = parte('button', 'menos', '−');
-  menos.setAttribute('aria-label', `Quitar uno de ${codigo}`);
-  menos.addEventListener('click', () => quitar(codigo));
-  li.append(parte('span', 'codigo', codigo), parte('b', 'cantidad', ` × ${n}`), menos);
+  const boton = (clase, texto, ayuda, accion) => {
+    const b = parte('button', clase, texto);
+    b.setAttribute('aria-label', `${ayuda} ${codigo}`);
+    b.addEventListener('click', () => accion(codigo));
+    return b;
+  };
+  const li = document.createElement('li');
+  li.append(parte('span', 'codigo', codigo), boton('menos', '−', 'Quitar uno de', quitar),
+    parte('b', 'cantidad', n), boton('mas', '+', 'Agregar otro de', agregarOtro));
   return li;
 }
 /**

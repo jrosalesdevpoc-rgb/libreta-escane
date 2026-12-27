@@ -36,10 +36,10 @@ button { font: inherit; font-weight: 700; border: 0; border-radius: .8rem; curso
 #lista { list-style: none; margin: 0 0 .8rem; padding: 0; overflow-y: auto; }
 #lista:empty::before { content: "Los productos que leas aparecen aquí"; display: block; padding: .8rem 0;
                        text-align: center; color: var(--suave); }
-#lista li { display: flex; align-items: center; gap: .7rem; padding: .45rem 0; border-bottom: 1px solid var(--linea); }
+#lista li { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--linea); }
 #lista li:last-child { border-bottom: 0; }
 #lista .codigo { flex: 1; min-width: 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-#lista .cantidad { font-size: 1.35rem; white-space: nowrap; }
+#lista .cantidad { min-width: 1.9rem; text-align: center; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 #lista button { flex: none; width: 2.7rem; height: 2.7rem; font-size: 1.6rem; line-height: 1; color: var(--texto);
                 background: var(--linea); }
 #listo { flex: none; width: 100%; min-height: 3.4rem; font-size: 1.35rem; background: var(--ok); color: #06240f; }
